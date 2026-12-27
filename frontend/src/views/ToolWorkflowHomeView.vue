@@ -1,13 +1,11 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
 import { api } from '../api'
 import ToolWorkflowNav from '../components/ToolWorkflowNav.vue'
 
 const warning = ref('')
 const workOrders = ref([])
 const tools = ref([])
-const changes = ref([])
 const tasks = ref([])
 const agvs = ref([])
 let refreshTimer = null
@@ -21,16 +19,14 @@ async function loadState() {
   const results = await Promise.allSettled([
     api.workOrders(),
     api.equipmentTools(),
-    api.toolChanges(),
     api.tasks(),
     api.agvs(),
   ])
   const valueAt = (index, fallback) => (results[index].status === 'fulfilled' ? results[index].value : fallback)
   workOrders.value = unwrap(valueAt(0, []))
   tools.value = unwrap(valueAt(1, []))
-  changes.value = unwrap(valueAt(2, []))
-  tasks.value = unwrap(valueAt(3, []))
-  agvs.value = unwrap(valueAt(4, []))
+  tasks.value = unwrap(valueAt(2, []))
+  agvs.value = unwrap(valueAt(3, []))
   if (results.some((result) => result.status === 'rejected')) {
     warning.value = '部分数据读取失败'
   }
@@ -39,41 +35,9 @@ async function loadState() {
 const workOrderCount = computed(() => workOrders.value.length)
 const toolCount = computed(() => tools.value.length)
 const wearAlertCount = computed(() => tools.value.filter((tool) => !['changed', 'retired'].includes(tool.status) && (tool.wear_alert || tool.wear_ratio >= tool.threshold)).length)
-const pendingChangeCount = computed(() => changes.value.filter((change) => change.status === 'pending').length)
-const doneWithoutReturn = computed(() => changes.value.filter((change) => change.status === 'done' && !change.return_task_no))
 const toolTasks = computed(() => tasks.value.filter(isToolTask))
 const pendingToolTasks = computed(() => toolTasks.value.filter((task) => task.status === 'pending'))
-const activeToolTasks = computed(() => toolTasks.value.filter((task) => ['assigned', 'in_progress'].includes(task.status)))
 const idleAgvs = computed(() => agvs.value.filter((agv) => agv.status === 'idle'))
-
-const currentAction = computed(() => {
-  if (pendingChangeCount.value) {
-    const record = changes.value.find((change) => change.status === 'pending')
-    if (record?.change_task_status === 'pending') {
-      return { label: '去调度中心派车', to: { path: '/dispatch', query: { scope: 'tool' } } }
-    }
-    if (['assigned', 'in_progress'].includes(record?.change_task_status)) {
-      return { label: '执行新刀配送', to: { path: '/tasks', query: { scope: 'tool' } } }
-    }
-    return { label: '完成换刀', to: '/tool-change' }
-  }
-  if (doneWithoutReturn.value.length) {
-    return { label: '生成旧刀回收任务', to: '/tool-change' }
-  }
-  if (pendingToolTasks.value.length) {
-    return { label: '去调度中心派车', to: { path: '/dispatch', query: { scope: 'tool' } } }
-  }
-  if (activeToolTasks.value.length) {
-    return { label: '执行刀具运输', to: { path: '/tasks', query: { scope: 'tool' } } }
-  }
-  if (wearAlertCount.value) {
-    return { label: '处理刀具预警', to: '/tool-change' }
-  }
-  if (toolTasks.value.some((task) => task.status === 'completed')) {
-    return { label: '查看三维回放', to: '/twin' }
-  }
-  return { label: '查看换刀档案', to: '/tool-archive' }
-})
 
 const statusMetrics = computed(() => [
   { label: '加工工单', value: workOrderCount.value, unit: '个' },
@@ -107,18 +71,7 @@ onUnmounted(() => {
         <p class="hero-copy">
           面向新能源汽车电池、电机与电控系统，以精密机加工为主线，连接需求预测、生产计划、刀具全生命周期、AGV 物流与质量检测。
         </p>
-        <div class="hero-actions">
-          <RouterLink class="hero-button primary" to="/forecast">进入预测</RouterLink>
-          <RouterLink class="hero-button quiet" :to="currentAction.to">{{ currentAction.label }}</RouterLink>
-        </div>
       </div>
-      <dl class="hero-metrics" aria-label="当前运营数据">
-        <div><dt>加工工单</dt><dd>{{ workOrderCount }}</dd></div>
-        <div><dt>刀具档案</dt><dd>{{ toolCount }}</dd></div>
-        <div><dt>在线物流任务</dt><dd>{{ toolTasks.length }}</dd></div>
-        <div><dt>空闲 AGV</dt><dd>{{ idleAgvs.length }}</dd></div>
-      </dl>
-      <div class="hero-index" aria-hidden="true"><span>01</span><i></i><span>06</span></div>
     </section>
 
     <section class="capabilities" aria-labelledby="capabilities-title">
@@ -129,7 +82,7 @@ onUnmounted(() => {
       </header>
 
       <div class="capability-grid">
-        <RouterLink class="capability-card" to="/forecast">
+        <article class="capability-card">
           <img src="/nev/battery-pack-2.jpg" alt="新能源汽车动力电池包与托盘结构" />
           <span class="capability-shade" aria-hidden="true"></span>
           <span class="capability-content">
@@ -137,8 +90,8 @@ onUnmounted(() => {
             <strong>电池系统壳体</strong>
             <span>电池托盘 · 下箱体 · 端板 · 液冷板</span>
           </span>
-        </RouterLink>
-        <RouterLink class="capability-card" to="/equipment">
+        </article>
+        <article class="capability-card">
           <img src="/nev/tesla-motor.jpg" alt="新能源汽车驱动电机精密部件" />
           <span class="capability-shade" aria-hidden="true"></span>
           <span class="capability-content">
@@ -146,8 +99,8 @@ onUnmounted(() => {
             <strong>驱动电机壳体</strong>
             <span>电机壳体 · 端盖 · 减速器壳体</span>
           </span>
-        </RouterLink>
-        <RouterLink class="capability-card" to="/vision">
+        </article>
+        <article class="capability-card">
           <img src="/nev/battery-pack.jpg" alt="新能源汽车电控与高压电气模块" />
           <span class="capability-shade" aria-hidden="true"></span>
           <span class="capability-content">
@@ -155,8 +108,8 @@ onUnmounted(() => {
             <strong>电控系统壳体</strong>
             <span>逆变器壳体 · 控制器壳体 · 配电单元</span>
           </span>
-        </RouterLink>
-        <RouterLink class="capability-card" to="/work-orders">
+        </article>
+        <article class="capability-card">
           <img src="/nev/cnc-aluminum.jpg" alt="CNC 精密铣削铝合金壳体" />
           <span class="capability-shade" aria-hidden="true"></span>
           <span class="capability-content">
@@ -164,7 +117,7 @@ onUnmounted(() => {
             <strong>五轴精密机加工</strong>
             <span>铣削 · 钻孔 · 镗孔 · 攻丝</span>
           </span>
-        </RouterLink>
+        </article>
       </div>
     </section>
 
@@ -260,7 +213,7 @@ onUnmounted(() => {
 
 .hero-content {
   width: min(820px, calc(100% - 72px));
-  margin: 0 0 clamp(72px, 10vh, 122px) clamp(28px, 6vw, 96px);
+  margin: 0 0 clamp(48px, 8vh, 96px) clamp(28px, 6vw, 96px);
   animation: hero-rise 780ms cubic-bezier(.22, .61, .36, 1) both;
 }
 
@@ -298,67 +251,6 @@ onUnmounted(() => {
   letter-spacing: .02em;
 }
 
-.hero-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 30px;
-}
-
-.hero-button {
-  min-width: 154px;
-  min-height: 48px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 24px;
-  border: 1px solid rgba(247, 245, 239, .42);
-  border-radius: 2px;
-  color: #f7f5ef;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .12em;
-  text-decoration: none;
-  transition: transform 180ms ease, background 180ms ease, color 180ms ease, border-color 180ms ease;
-}
-
-.hero-button:hover { transform: translateY(-2px); }
-.hero-button.primary { color: #080a0c; border-color: #d7bb91; background: #d7bb91; }
-.hero-button.primary:hover { background: #ead4b3; border-color: #ead4b3; }
-.hero-button.quiet { background: rgba(5, 6, 7, .22); backdrop-filter: blur(12px); }
-.hero-button.quiet:hover { background: rgba(247, 245, 239, .1); }
-
-.hero-metrics {
-  position: absolute;
-  right: clamp(28px, 5vw, 82px);
-  bottom: clamp(34px, 6vh, 72px);
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  gap: 30px;
-  margin: 0;
-  padding-left: 26px;
-  border-left: 1px solid rgba(247, 245, 239, .24);
-  animation: hero-rise 780ms 150ms cubic-bezier(.22, .61, .36, 1) both;
-}
-
-.hero-metrics div { display: grid; gap: 4px; }
-.hero-metrics dt { color: rgba(247, 245, 239, .5); font-size: 10px; letter-spacing: .08em; }
-.hero-metrics dd { margin: 0; color: #f7f5ef; font-family: var(--font-num); font-size: 27px; line-height: 1; }
-
-.hero-index {
-  position: absolute;
-  left: clamp(28px, 6vw, 96px);
-  bottom: 26px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: rgba(247, 245, 239, .49);
-  font-family: var(--font-num);
-  font-size: 10px;
-  letter-spacing: .08em;
-}
-.hero-index i { width: 62px; height: 1px; background: rgba(247, 245, 239, .3); }
-
 .capabilities,
 .workflow-panel,
 .current-panel { margin-inline: 36px; }
@@ -393,6 +285,7 @@ onUnmounted(() => {
 .capability-card {
   position: relative;
   isolation: isolate;
+  cursor: default;
   min-height: 460px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, .1);
@@ -442,7 +335,32 @@ onUnmounted(() => {
   background: linear-gradient(145deg, rgba(16, 19, 22, .94), rgba(7, 9, 11, .98));
   box-shadow: none;
 }
-.workflow-panel { margin-bottom: 14px; }
+.workflow-panel {
+  isolation: isolate;
+  margin-bottom: 14px;
+  background: #090b0d;
+}
+.workflow-panel::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  z-index: -2;
+  background: url("/nev/agv.jpg") center 54% / cover no-repeat;
+  filter: grayscale(.32) saturate(.56) brightness(.5) contrast(1.04) blur(2.2px);
+  opacity: .42;
+  transform: scale(1.045);
+}
+.workflow-panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(5, 6, 7, .96) 0%, rgba(5, 6, 7, .86) 38%, rgba(5, 6, 7, .66) 100%),
+    linear-gradient(180deg, rgba(5, 6, 7, .28), rgba(5, 6, 7, .72));
+  pointer-events: none;
+}
+.workflow-panel > * { position: relative; z-index: 1; }
 .section-heading,
 .current-heading {
   display: flex;
@@ -498,7 +416,6 @@ onUnmounted(() => {
 }
 
 @media (max-width: 1180px) {
-  .hero-metrics { grid-template-columns: repeat(2, auto); gap: 18px 28px; }
   .capability-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .capability-card { min-height: 430px; }
 }
@@ -509,12 +426,6 @@ onUnmounted(() => {
   .hero-content { width: auto; margin: 0 22px 176px; }
   .hero-content h1 { font-size: clamp(52px, 16vw, 74px); }
   .hero-copy { font-size: 14px; }
-  .hero-actions { align-items: stretch; flex-direction: column; }
-  .hero-button { width: 100%; }
-  .hero-metrics { left: 22px; right: 22px; bottom: 54px; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 18px 0 0; border-left: 0; border-top: 1px solid rgba(247, 245, 239, .22); }
-  .hero-metrics dt { font-size: 8px; }
-  .hero-metrics dd { font-size: 20px; }
-  .hero-index { display: none; }
   .capabilities,
   .workflow-panel,
   .current-panel { margin-inline: 18px; }
@@ -523,12 +434,12 @@ onUnmounted(() => {
   .capability-card { min-height: 420px; }
   .workflow-panel,
   .current-panel { padding: 24px 18px 26px; }
+  .workflow-panel::before { background-position: 62% center; opacity: .34; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hero-image,
-  .hero-content,
-  .hero-metrics { animation: none; }
+  .hero-content { animation: none; }
   .capability-card img { transition: none; }
 }
 </style>

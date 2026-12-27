@@ -155,15 +155,15 @@ const currentTitle = computed(() => {
 const routeVisuals = {
   forecast: {
     image: '/nev/battery-pack-2.jpg',
-    kicker: 'BATTERY SYSTEM · DEMAND INTELLIGENCE',
-    title: '电池系统壳体需求预测',
-    copy: '围绕电池托盘、下箱体、端板和液冷板，预测未来订单并驱动生产计划。',
+    kicker: 'THREE-ELECTRIC HOUSINGS · DEMAND INTELLIGENCE',
+    title: '三电壳体需求预测',
+    copy: '围绕电池托盘、电机壳体与电控壳体，预测未来订单并驱动生产计划。',
   },
   plan: {
     image: '/nev/drive-unit.jpg',
-    kicker: 'MOTOR & REDUCER · PRODUCTION PLAN',
-    title: '电机与减速器壳体生产计划',
-    copy: '将预测需求转化为可追溯的加工工单、运输任务与排程时间窗。',
+    kicker: 'THREE-ELECTRIC HOUSINGS · PRODUCTION PLAN',
+    title: '三电壳体生产计划',
+    copy: '将三电壳体预测需求转化为可追溯的加工工单、运输任务与排程时间窗。',
   },
   'work-orders': {
     image: '/nev/drive-unit.jpg',
@@ -208,7 +208,7 @@ const routeVisuals = {
     copy: '将设备、站点、AGV、道路与运输任务映射到可回放的数字孪生场景。',
   },
   vision: {
-    image: '/nev/quality-inspection.jpg',
+    image: '/nev/cnc-aluminum.jpg',
     kicker: 'QUALITY GATE · VISION INSPECTION',
     title: '三电壳体产品质检',
     copy: '识别表面裂纹、划痕、加工缺陷与几何特征，守住三电壳体出厂质量门禁。',

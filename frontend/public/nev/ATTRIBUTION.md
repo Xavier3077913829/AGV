@@ -12,6 +12,5 @@
 | `drive-unit.jpg` | 2016-04-12 e-up Antrieb | Rainerhaufe | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2016-04-12_e-up_Antrieb.JPG |
 | `cnc-spindle.jpg` | CNC Swiss turn 001 | Three-quarter-ten | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:CNC_Swiss_turn_001.jpg |
 | `agv.jpg` | AGV - Automated Guided Vehicle | Marta Veverica | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:AGV_-_Automated_Guided_Vehicle.jpg |
-| `quality-inspection.jpg` | Arttu Säynäjäkangas Oukitel-tehtaalla tekemässä laadunvalvontatarkastusta | Villemajanen | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Arttu_S%C3%A4yn%C3%A4j%C3%A4kangas_Oukitel-tehtaalla_tekem%C3%A4ss%C3%A4_laadunvalvontatarkastusta.jpg |
 
 图片仅用于非商业课程演示；如项目对外发布，请保留作者署名与许可信息，并遵守对应 CC BY / CC BY-SA 条款。
